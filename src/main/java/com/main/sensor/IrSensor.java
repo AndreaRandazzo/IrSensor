@@ -3,8 +3,7 @@ package com.main.sensor;
 import com.main.State;
 import com.main.observer.SensorObserver;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -12,9 +11,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class IrSensor implements Runnable {
 
-    private List<SensorObserver> observers =  new ArrayList<>();
-    private AtomicBoolean state = new AtomicBoolean(false);
-    private AtomicBoolean running = new AtomicBoolean(false);
+    private final CopyOnWriteArrayList<SensorObserver> observers = new CopyOnWriteArrayList<>();
+    private final AtomicBoolean state = new AtomicBoolean(false);
+    private final AtomicBoolean running = new AtomicBoolean(false);
 
     @Override
     public void run() {
@@ -27,15 +26,12 @@ public class IrSensor implements Runnable {
                 notifyObservers();
             }
             try {
+                // Intentional polling: the sensor checks beam state every second
                 Thread.sleep(1000L);
             } catch (InterruptedException e) {
                 stop();
             }
         }
-    }
-
-    public List<SensorObserver> getObservers() {
-        return observers;
     }
 
     public void addObserver(SensorObserver observer) {
@@ -57,7 +53,6 @@ public class IrSensor implements Runnable {
     public boolean isRunning() {
         return running.get();
     }
-    public void setRunning(boolean running) {}
 
     public void start() {
         running.set(true);
@@ -74,10 +69,6 @@ public class IrSensor implements Runnable {
     }
 
     private State mapState(boolean state) {
-        if (state) {
-            return State.BEAM_BLOCKED;
-        } else {
-            return State.BEAM_CLEAR;
-        }
+        return state ? State.BEAM_BLOCKED : State.BEAM_CLEAR;
     }
 }
